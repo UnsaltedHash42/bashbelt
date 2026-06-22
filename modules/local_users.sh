@@ -29,9 +29,13 @@ module_run() {
         [ -n "$sudoers_content" ] && emit_finding "$mod" "medium" "Sudoers entries" "$sudoers_content" "T1069"
     fi
 
-    # Check if current user can sudo without password (non-interactive only)
-    if sudo -n -l 2>/dev/null | grep -q "NOPASSWD"; then
-        emit_finding "$mod" "high" "Current user has NOPASSWD sudo entries" "" "T1069"
+    # Check if current user can sudo without password (--privileged only, can trigger TouchID)
+    if [ "$PRIVILEGED_MODE" = "true" ]; then
+        if sudo -n -l 2>/dev/null | grep -q "NOPASSWD"; then
+            emit_finding "$mod" "high" "Current user has NOPASSWD sudo entries" "" "T1069"
+        fi
+    else
+        emit_info "$mod" "Skipping sudo probe (use --privileged to enable)"
     fi
 
     # --- Recently logged-in users ---

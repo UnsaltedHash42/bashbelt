@@ -46,19 +46,22 @@ module_run() {
         emit_finding "$mod" "info" "Third-party system extensions ($sysext_count)" "$sysexts" "T1547.006"
     fi
 
-    # --- Added CA Certificates ---
-    local added_certs
-    added_certs=$(security find-certificate -a /Library/Keychains/System.keychain 2>/dev/null | grep "labl" | grep -v "Apple" | grep -v "DigiCert" | grep -v "VeriSign" | grep -v "GlobalSign" | grep -v "Entrust" | grep -v "GeoTrust" | head -10)
-    if [ -n "$added_certs" ]; then
-        local cert_list
-        cert_list=$(echo "$added_certs" | sed 's/.*"labl"<blob>="\([^"]*\)".*/\1/' | tr '\n' ', ' | sed 's/,$//')
-        emit_finding "$mod" "medium" "Non-standard CA certificates in System keychain" "$cert_list" "T1553.004"
-    fi
+    # --- Added CA Certificates (can trigger keychain unlock dialog) ---
+    if [ "$PRIVILEGED_MODE" = "true" ]; then
+        local added_certs
+        added_certs=$(security find-certificate -a /Library/Keychains/System.keychain 2>/dev/null | grep "labl" | grep -v "Apple" | grep -v "DigiCert" | grep -v "VeriSign" | grep -v "GlobalSign" | grep -v "Entrust" | grep -v "GeoTrust" | head -10)
+        if [ -n "$added_certs" ]; then
+            local cert_list
+            cert_list=$(echo "$added_certs" | sed 's/.*"labl"<blob>="\([^"]*\)".*/\1/' | tr '\n' ', ' | sed 's/,$//')
+            emit_finding "$mod" "medium" "Non-standard CA certificates in System keychain" "$cert_list" "T1553.004"
+        fi
 
-    # --- User-added certificates ---
-    local user_certs
-    user_certs=$(security find-certificate -a "$HOME/Library/Keychains/login.keychain-db" 2>/dev/null | grep "labl" | wc -l | tr -d ' ')
-    [ "$user_certs" -gt 0 ] && emit_info "$mod" "User login keychain certificates: $user_certs"
+        local user_certs
+        user_certs=$(security find-certificate -a "$HOME/Library/Keychains/login.keychain-db" 2>/dev/null | grep "labl" | wc -l | tr -d ' ')
+        [ "$user_certs" -gt 0 ] && emit_info "$mod" "User login keychain certificates: $user_certs"
+    else
+        emit_info "$mod" "Skipping certificate store check (use --privileged to enable)"
+    fi
 
     # --- Homebrew packages ---
     if command -v brew > /dev/null 2>&1; then

@@ -17,6 +17,7 @@ JSON_MODE="false"
 HTML_MODE="false"
 MITRE_MODE="false"
 NO_COLOR="false"
+PRIVILEGED_MODE="false"
 DIFF_BASELINE=""
 SELECTED_MODULES=()
 MODULES_RUN_COUNT=0
@@ -79,6 +80,7 @@ OPTIONS
   --list-modules       List available modules
   --quiet              Suppress console output (logs still saved)
   --no-color           Disable ANSI color codes
+  --privileged         Enable checks that may trigger auth prompts (sudo, keychain unlock)
   --json               Generate consolidated JSON report
   --html               Generate HTML report
   --mitre              Annotate findings with MITRE ATT&CK technique IDs
@@ -122,6 +124,7 @@ parse_args() {
             --list-modules) list_modules; exit 0 ;;
             --quiet)        QUIET_MODE="true" ;;
             --no-color)     NO_COLOR="true" ;;
+            --privileged)   PRIVILEGED_MODE="true" ;;
             --json)         JSON_MODE="true" ;;
             --html)         HTML_MODE="true" ;;
             --mitre)        MITRE_MODE="true" ;;
